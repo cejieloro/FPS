@@ -1,0 +1,96 @@
+-- FPS BOOST + FPS/PING DISPLAY
+-- ONE SCRIPT ONLY
+-- Safe & Client-side
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local Stats = game:GetService("Stats")
+local Lighting = game:GetService("Lighting")
+local UserSettings = UserSettings()
+local Player = Players.LocalPlayer
+
+-- ======================
+-- FPS BOOST SETTINGS
+-- ======================
+pcall(function()
+	Lighting.GlobalShadows = false
+	Lighting.FogEnd = 9e9
+	Lighting.Brightness = 1
+
+	for _, v in pairs(Lighting:GetChildren()) do
+		if v:IsA("PostEffect") then
+			v.Enabled = false
+		end
+	end
+
+	settings().Rendering.QualityLevel = Enum.QualityLevel.Level01
+	UserSettings:GetService("UserGameSettings").SavedQualityLevel = Enum.SavedQualitySetting.QualityLevel1
+	UserSettings:GetService("UserGameSettings").GraphicsMode = Enum.GraphicsMode.Manual
+end)
+
+-- ======================
+-- CREATE FPS BILLBOARD
+-- ======================
+local function createBillboard(character)
+	local hrp = character:WaitForChild("HumanoidRootPart")
+
+	local billboard = Instance.new("BillboardGui")
+	billboard.Name = "FPS_Display"
+	billboard.Size = UDim2.new(0, 140, 0, 40)
+	billboard.StudsOffset = Vector3.new(0, 3, 0)
+	billboard.AlwaysOnTop = true
+	billboard.Parent = hrp
+
+	local label = Instance.new("TextLabel")
+	label.Size = UDim2.new(1, 0, 1, 0)
+	label.BackgroundTransparency = 1
+	label.TextScaled = true
+	label.Font = Enum.Font.GothamBold
+	label.TextColor3 = Color3.fromRGB(0, 255, 0)
+	label.TextStrokeTransparency = 0
+	label.Parent = billboard
+
+	return label
+end
+
+-- ======================
+-- FPS & PING COUNTER
+-- ======================
+local fps = 0
+local frames = 0
+local lastTime = tick()
+local fpsLabel
+
+RunService.RenderStepped:Connect(function()
+	frames += 1
+	if tick() - lastTime >= 1 then
+		fps = frames
+		frames = 0
+		lastTime = tick()
+
+		local ping = math.floor(Stats.Network.ServerStatsItem["Data Ping"]:GetValue())
+
+		if fpsLabel then
+			fpsLabel.Text =
+				"FPS: "..fps..
+				"\nPing: "..ping.." ms"
+
+			fpsLabel.TextColor3 =
+				fps >= 50 and Color3.fromRGB(0,255,0)
+				or fps >= 30 and Color3.fromRGB(255,170,0)
+				or Color3.fromRGB(255,0,0)
+		end
+	end
+end)
+
+-- ======================
+-- PLAYER LOAD
+-- ======================
+Player.CharacterAdded:Connect(function(char)
+	task.wait(1)
+	fpsLabel = createBillboard(char)
+end)
+
+if Player.Character then
+	fpsLabel = createBillboard(Player.Character)
+end
